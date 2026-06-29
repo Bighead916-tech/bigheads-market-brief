@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bighead's EOD</title>
+  <style>
+    :root {
+      --bg: #070914;
+      --panel: #0d1222;
+      --panel-2: #121a2d;
+      --ink: #edf7ff;
+      --soft: #9eb0c8;
+      --dim: #6e809a;
+      --cyan: #31dfe8;
+      --green: #65e39a;
+      --red: #ff667b;
+      --amber: #ffc55c;
+      --magenta: #ed5fc8;
+      --line: rgba(49, 223, 232, 0.2);
+      --mono: "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(49, 223, 232, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(49, 223, 232, 0.022) 1px, transparent 1px);
+      background-size: 32px 32px;
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    .deck {
+      width: min(1460px, calc(100vw - 28px));
+      margin: 20px auto 36px;
+      overflow: hidden;
+      border: 1px solid rgba(49, 223, 232, 0.38);
+      border-radius: 8px;
+      background: rgba(7, 9, 20, 0.95);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 22px;
+      padding: 24px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(110deg, rgba(49, 223, 232, 0.1), rgba(237, 95, 200, 0.05) 52%, rgba(255, 197, 92, 0.08));
+    }
+    .tag, .stamp, .label, th, .score, .market-code, .status {
+      font-family: var(--mono);
+      letter-spacing: 0;
+    }
+    .tag { color: var(--cyan); font-size: 12px; text-transform: uppercase; }
+    h1 { margin: 7px 0 9px; font-size: clamp(42px, 6vw, 84px); line-height: 0.95; letter-spacing: 0; }
+    .thesis { max-width: 980px; margin: 0; color: #d8e6f4; font-size: 18px; }
+    .stamp {
+      align-self: start;
+      padding: 14px;
+      border: 1px solid rgba(49, 223, 232, 0.34);
+      border-radius: 6px;
+      color: var(--soft);
+      background: rgba(7, 9, 20, 0.7);
+      font-size: 12px;
+      text-align: right;
+    }
+    .stamp strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 15px; }
+    .notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 197, 92, 0.42);
+      border-radius: 6px;
+      color: #ffe6b6;
+      background: rgba(255, 197, 92, 0.07);
+      font-size: 13px;
+    }
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .score-card { min-width: 0; padding: 18px 20px; border-right: 1px solid var(--line); }
+    .score-card:last-child { border-right: 0; }
+    .label { color: var(--dim); font-size: 11px; text-transform: uppercase; }
+    .score { display: block; margin: 7px 0 4px; font-size: 34px; font-weight: 800; line-height: 1; }
+    .score-card p { margin: 0; color: var(--soft); font-size: 12px; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .hot { color: var(--amber); }
+    .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 0.85fr); }
+    .column { min-width: 0; }
+    .column + .column { border-left: 1px solid var(--line); }
+    section { border-bottom: 1px solid var(--line); }
+    .head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 13px 18px;
+      background: rgba(18, 26, 45, 0.82);
+    }
+    .head h2 { margin: 0; font-size: 17px; letter-spacing: 0; }
+    .head span { color: var(--dim); font: 11px var(--mono); text-align: right; }
+    .content { padding: 18px; }
+    .market-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .market {
+      min-width: 0;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 6px;
+      background: var(--panel-2);
+    }
+    .market-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .market h3 { margin: 3px 0 0; font-size: 20px; letter-spacing: 0; }
+    .market-code { color: var(--dim); font-size: 11px; }
+    .market strong { white-space: nowrap; font: 800 26px var(--mono); }
+    .market p { margin: 10px 0 0; color: var(--soft); font-size: 13px; }
+    .tape { display: grid; grid-template-columns: repeat(12, 1fr); align-items: end; gap: 3px; height: 38px; margin-top: 13px; }
+    .tape i { display: block; min-height: 4px; border-radius: 1px 1px 0 0; background: var(--green); }
+    .tape i.neg { background: var(--red); }
+    .tape i.flat { background: var(--amber); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; vertical-align: top; }
+    th { color: var(--dim); font-size: 10px; text-transform: uppercase; }
+    td { color: #dce8f6; font-size: 12px; }
+    td b { color: var(--ink); }
+    .driver-list, .review-list, .tomorrow-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .driver-list li, .review-list li, .tomorrow-list li {
+      padding: 13px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 3px solid var(--cyan);
+      border-radius: 4px;
+      background: rgba(18, 26, 45, 0.64);
+    }
+    .driver-list li:nth-child(2) { border-left-color: var(--amber); }
+    .driver-list li:nth-child(3) { border-left-color: var(--magenta); }
+    .driver-list h3, .review-list h3, .tomorrow-list h3 { margin: 0 0 5px; font-size: 14px; letter-spacing: 0; }
+    .driver-list p, .review-list p, .tomorrow-list p { margin: 0; color: var(--soft); font-size: 12px; }
+    .flow-map { display: grid; gap: 8px; }
+    .flow {
+      display: grid;
+      grid-template-columns: 88px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .flow:last-child { border-bottom: 0; }
+    .flow b { font-size: 13px; }
+    .flow p { margin: 0; color: var(--soft); font-size: 12px; }
+    .flow strong { font: 700 13px var(--mono); white-space: nowrap; }
+    .status {
+      display: inline-block;
+      margin-top: 7px;
+      padding: 3px 7px;
+      border: 1px solid rgba(49, 223, 232, 0.28);
+      border-radius: 4px;
+      color: var(--cyan);
+      font-size: 10px;
+    }
+    .source-box {
+      padding: 14px;
+      border: 1px solid rgba(255, 197, 92, 0.25);
+      border-radius: 5px;
+      color: var(--soft);
+      background: rgba(255, 197, 92, 0.05);
+      font-size: 12px;
+    }
+    .source-box b { color: var(--amber); }
+    .footer { padding: 14px 18px; color: var(--dim); font: 11px var(--mono); }
+    a { color: var(--cyan); }
+    @media (max-width: 980px) {
+      .hero, .main { grid-template-columns: 1fr; }
+      .column + .column { border-left: 0; }
+      .stamp { text-align: left; }
+      .scoreboard { grid-template-columns: repeat(2, 1fr); }
+      .score-card:nth-child(2) { border-right: 0; }
+      .score-card:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    }
+    @media (max-width: 620px) {
+      .deck { width: 100%; margin: 0; border: 0; border-radius: 0; }
+      .hero { padding: 18px 15px; }
+      h1 { font-size: 48px; }
+      .thesis { font-size: 15px; }
+      .scoreboard, .market-grid { grid-template-columns: 1fr; }
+      .score-card { border-right: 0; border-bottom: 1px solid var(--line); }
+      .score-card:last-child { border-bottom: 0; }
+      .head { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .head span { text-align: left; }
+      .content { padding: 14px; }
+      .flow { grid-template-columns: 70px 1fr; }
+      .flow strong { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+  <article class="deck">
+    <header class="hero">
+      <div>
+        <div class="tag">Initial preview / Bighead's EOD / Asia close intelligence</div>
+        <h1>Bighead's EOD</h1>
+        <p class="thesis">亚洲收盘核心结论：四地市场没有简单同步，香港与中国更受人民币和本地资金影响，日本在日元与出口链之间拉扯，韩国则继续由 HBM、存储和外资流决定强弱。EOD 的任务不是复述涨跌，而是判断早盘剧本哪些兑现、哪些失效。</p>
+        <div class="notice">初始化样本：下列行情、资金流和结论用于确认 EOD 页面结构，不代表真实市场报价。自动任务启用后，每日页面将显示数据截止时间、来源以及缺失字段。</div>
+      </div>
+      <div class="stamp">
+        <strong>2026-06-30 17:00 CST</strong>
+        ASIA CLOSE / INITIAL PREVIEW<br>
+        Hong Kong / China / Japan / Korea<br>
+        Public data only · Missing fields marked
+      </div>
+    </header>
+
+    <section class="scoreboard">
+      <div class="score-card"><span class="label">Asia risk score</span><strong class="score up">61</strong><p>温和偏多，但指数广度低于主题强度。</p></div>
+      <div class="score-card"><span class="label">SOD hit rate</span><strong class="score hot">3 / 5</strong><p>利率与半导体兑现，CNH 确认不足。</p></div>
+      <div class="score-card"><span class="label">Flow quality</span><strong class="score">Mixed</strong><p>被动与主题资金买入，长线资金仍挑剔。</p></div>
+      <div class="score-card"><span class="label">Tomorrow setup</span><strong class="score down">Fragile</strong><p>需要美债、美元与存储链继续确认。</p></div>
+    </section>
+
+    <div class="main">
+      <div class="column">
+        <section>
+          <div class="head"><h2>Asia Close Tape</h2><span>收盘方向 + 盘中路径，而非单点涨跌</span></div>
+          <div class="content">
+            <div class="market-grid">
+              <article class="market">
+                <div class="market-top"><div><span class="market-code">HK · HSI / HSTECH</span><h3>香港</h3></div><strong class="up">+0.8%</strong></div>
+                <p>科技权重领先，但午后成交没有继续扩张；南向资金偏买入，外资追价有限。</p>
+                <div class="tape"><i style="height:20%"></i><i style="height:42%"></i><i style="height:65%"></i><i style="height:82%"></i><i class="neg" style="height:52%"></i><i style="height:70%"></i><i class="flat" style="height:45%"></i><i class="neg" style="height:35%"></i><i style="height:48%"></i><i class="neg" style="height:32%"></i><i style="height:39%"></i><i style="height:44%"></i></div>
+              </article>
+              <article class="market">
+                <div class="market-top"><div><span class="market-code">CN · CSI 300 / STAR 50</span><h3>中国</h3></div><strong class="up">+0.4%</strong></div>
+                <p>半导体与算力强于大盘，红利相对落后；总成交温和改善，尚未形成全面风险偏好。</p>
+                <div class="tape"><i class="neg" style="height:25%"></i><i style="height:38%"></i><i style="height:54%"></i><i class="neg" style="height:30%"></i><i style="height:62%"></i><i style="height:72%"></i><i class="flat" style="height:44%"></i><i style="height:58%"></i><i class="neg" style="height:40%"></i><i style="height:50%"></i><i style="height:55%"></i><i class="flat" style="height:47%"></i></div>
+              </article>
+              <article class="market">
+                <div class="market-top"><div><span class="market-code">JP · NIKKEI / TOPIX</span><h3>日本</h3></div><strong class="down">-0.2%</strong></div>
+                <p>半导体设备有映射，但日元走强压制出口权重；TOPIX 广度优于日经。</p>
+                <div class="tape"><i style="height:30%"></i><i style="height:42%"></i><i class="neg" style="height:55%"></i><i class="neg" style="height:70%"></i><i style="height:38%"></i><i class="neg" style="height:58%"></i><i class="flat" style="height:35%"></i><i class="neg" style="height:48%"></i><i style="height:30%"></i><i class="neg" style="height:42%"></i><i class="neg" style="height:50%"></i><i class="flat" style="height:28%"></i></div>
+              </article>
+              <article class="market">
+                <div class="market-top"><div><span class="market-code">KR · KOSPI / KOSDAQ</span><h3>韩国</h3></div><strong class="up">+1.1%</strong></div>
+                <p>存储双雄和 HBM 供应链贡献主要涨幅，外资净买入集中于大型科技。</p>
+                <div class="tape"><i style="height:34%"></i><i style="height:52%"></i><i style="height:66%"></i><i style="height:76%"></i><i class="neg" style="height:48%"></i><i style="height:62%"></i><i style="height:78%"></i><i style="height:85%"></i><i class="flat" style="height:60%"></i><i style="height:72%"></i><i class="neg" style="height:44%"></i><i style="height:68%"></i></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="head"><h2>SOD Scenario Review</h2><span>早盘观点 → 收盘证据 → 判定</span></div>
+          <div class="content table-wrap">
+            <table>
+              <thead><tr><th>早盘假设</th><th>收盘证据</th><th>结果</th><th>下一步</th></tr></thead>
+              <tbody>
+                <tr><td><b>半导体映射亚洲</b></td><td>韩国存储领涨，中国半导体强于指数，日本设备链分化。</td><td class="up">部分兑现</td><td>继续看 000660.KS、005930.KS 与美股 SOX 的相对强弱。</td></tr>
+                <tr><td><b>CNH 稳定支持港股</b></td><td>港股科技走强，但人民币没有提供进一步推动。</td><td class="hot">未完全确认</td><td>夜盘关注 USD/CNH 是否重新转弱。</td></tr>
+                <tr><td><b>成长风格扩散</b></td><td>主题强、广度一般，成交没有全面放大。</td><td class="down">失效</td><td>次日避免把主题上涨等同于指数趋势。</td></tr>
+                <tr><td><b>利率下行支撑估值</b></td><td>亚洲成长保持韧性，但日本受汇率抵消。</td><td class="up">兑现</td><td>观察美债收益率在美盘是否维持低位。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <div class="head"><h2>Intraday Driver Replay</h2><span>发生了什么，以及如何跨市场传导</span></div>
+          <div class="content">
+            <ul class="driver-list">
+              <li><h3>存储链成为区域最强共识</h3><p>隔夜 AI / HBM 预期先映射韩国大型科技，再扩散至中国半导体；日本设备链受日元扰动，传导最弱。</p></li>
+              <li><h3>人民币稳定但没有形成增量催化</h3><p>港股科技获得估值支撑，却缺少汇率与外资共同确认，午后动能较上午回落。</p></li>
+              <li><h3>日元主导日本内部轮动</h3><p>日元走强压制出口权重，银行与内需相对更稳，导致 Nikkei 与 TOPIX 产生分化。</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <div class="head"><h2>Buyer / Seller Map</h2><span>公开数据可验证的资金方向</span></div>
+          <div class="content table-wrap">
+            <table>
+              <thead><tr><th>市场</th><th>主要买方</th><th>主要卖方</th><th>质量判断</th></tr></thead>
+              <tbody>
+                <tr><td><b>香港科技</b></td><td>南向资金、主题 ETF、短线回补</td><td>外资获利盘、高位对冲账户</td><td class="hot">中等：需外资确认</td></tr>
+                <tr><td><b>中国半导体</b></td><td>行业 ETF、活跃资金、政策主题账户</td><td>红利再平衡、前期套牢盘</td><td class="hot">中等：成交待扩散</td></tr>
+                <tr><td><b>日本出口链</b></td><td>价值资金、公司回购</td><td>汇率敏感型外资、期货对冲</td><td class="down">偏弱：日元压制</td></tr>
+                <tr><td><b>韩国存储</b></td><td>外资、半导体 ETF、long-only</td><td>高位获利盘、估值纪律资金</td><td class="up">较高：现货与外资同向</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="column">
+        <section>
+          <div class="head"><h2>Four-Market Flow</h2><span>净流向字段缺失时明确标注</span></div>
+          <div class="content flow-map">
+            <div class="flow"><b>香港</b><p>南向偏买入，科技权重获支持。</p><strong class="up">BUY</strong></div>
+            <div class="flow"><b>中国</b><p>ETF 申购偏成长，总量待核实。</p><strong class="hot">MIXED</strong></div>
+            <div class="flow"><b>日本</b><p>外资期货流向暂不可用。</p><strong class="hot">N/A</strong></div>
+            <div class="flow"><b>韩国</b><p>外资集中买入大型半导体。</p><strong class="up">BUY</strong></div>
+          </div>
+        </section>
+
+        <section>
+          <div class="head"><h2>Close-Level Watch</h2><span>收盘后最重要的四组变量</span></div>
+          <div class="content">
+            <ul class="review-list">
+              <li><h3>USD/CNH</h3><p>决定港股与中国成长能否获得下一交易日的汇率确认。</p><span class="status">PUBLIC FX</span></li>
+              <li><h3>US 10Y + NQ futures</h3><p>亚洲收盘后的美股期货与利率组合，决定成长交易能否延续。</p><span class="status">PUBLIC MARKET</span></li>
+              <li><h3>000660.KS / 005930.KS</h3><p>存储双雄的相对表现用于判断 HBM 交易是行业趋势还是单点拥挤。</p><span class="status">PUBLIC EQUITY</span></li>
+              <li><h3>AI / memory credit</h3><p>单家公司 OAS、CDS 与异常期权需要专业数据源，公开版不估算。</p><span class="status">DATA UNAVAILABLE</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <div class="head"><h2>Tomorrow Validation</h2><span>下一交易日的验证顺序</span></div>
+          <div class="content">
+            <ol class="tomorrow-list">
+              <li><h3>1. 先看汇率</h3><p>CNH、JPY、KRW 是否与今日股市方向一致；汇率背离时降低追价意愿。</p></li>
+              <li><h3>2. 再看隔夜定价</h3><p>美债收益率、纳指期货、SOX 与 Micron 是否继续支持亚洲成长和存储链。</p></li>
+              <li><h3>3. 最后看成交确认</h3><p>香港、中国、日本、韩国开盘后 30 分钟量价是否支持今日收盘形成的趋势。</p></li>
+            </ol>
+          </div>
+        </section>
+
+        <section>
+          <div class="head"><h2>Data Integrity</h2><span>更新时间与可审计性</span></div>
+          <div class="content">
+            <div class="source-box"><b>首期状态：</b>初始化样本，自动更新尚未执行。正式报告只采用可引用的公开市场数据、交易所/监管机构信息、公司公告和可信新闻来源。无法验证的信用利差、异常期权和存储报价将显示“数据暂不可用”，不会用估算数字补齐。</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <footer class="footer">BIGHEAD'S EOD · Asia/Shanghai · Public data edition · Not investment advice</footer>
+  </article>
+</body>
+</html>

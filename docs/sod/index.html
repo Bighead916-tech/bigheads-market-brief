@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bighead's SOD</title>
+  <style>
+    :root {
+      --bg: #060714;
+      --panel: #0c1022;
+      --panel-2: #11172d;
+      --ink: #edf7ff;
+      --soft: #9fb0c9;
+      --dim: #6d7e99;
+      --cyan: #27e8ff;
+      --violet: #8b6cff;
+      --pink: #ff3bd4;
+      --amber: #ffc04d;
+      --green: #5df69a;
+      --red: #ff5b74;
+      --line: rgba(39, 232, 255, 0.2);
+      --line-strong: rgba(39, 232, 255, 0.42);
+      --mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(39, 232, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(39, 232, 255, 0.026) 1px, transparent 1px),
+        radial-gradient(circle at 12% 12%, rgba(39, 232, 255, 0.12), transparent 28%),
+        radial-gradient(circle at 82% 4%, rgba(255, 59, 212, 0.14), transparent 24%),
+        var(--bg);
+      background-size: 30px 30px, 30px 30px, auto, auto, auto;
+      font-family: var(--sans);
+      line-height: 1.48;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      content: "";
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.035) 0,
+        rgba(255, 255, 255, 0.035) 1px,
+        transparent 1px,
+        transparent 8px
+      );
+      mix-blend-mode: overlay;
+    }
+
+    .deck {
+      width: min(1480px, calc(100vw - 28px));
+      margin: 20px auto 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: rgba(6, 7, 20, 0.9);
+      box-shadow: 0 0 42px rgba(39, 232, 255, 0.13);
+      overflow: hidden;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 22px;
+      padding: 22px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(92deg, rgba(39, 232, 255, 0.11), rgba(255, 59, 212, 0.08));
+    }
+
+    .mono,
+    .tag,
+    .stamp,
+    .kpi-label,
+    .formula,
+    th,
+    .axis,
+    .score-num {
+      font-family: var(--mono);
+      letter-spacing: 0;
+    }
+
+    .tag {
+      color: var(--cyan);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 8px 0 8px;
+      font-size: clamp(42px, 6vw, 86px);
+      line-height: 0.92;
+      letter-spacing: 0;
+    }
+
+    .thesis {
+      max-width: 980px;
+      margin: 0;
+      color: #d7e5f7;
+      font-size: 18px;
+    }
+
+    .stamp {
+      align-self: start;
+      padding: 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: rgba(6, 7, 20, 0.62);
+      color: var(--soft);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .stamp strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 192, 77, 0.45);
+      border-radius: 6px;
+      color: #ffe4ab;
+      background: rgba(255, 192, 77, 0.08);
+      font-size: 13px;
+    }
+
+    .sentiment {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      border-bottom: 1px solid var(--line);
+      background: rgba(12, 16, 34, 0.94);
+    }
+
+    .score-card {
+      padding: 20px;
+      border-right: 1px solid var(--line);
+    }
+
+    .score-num {
+      display: block;
+      margin: 8px 0 10px;
+      color: var(--green);
+      font-size: 72px;
+      font-weight: 800;
+      line-height: 0.92;
+    }
+
+    .score-card p {
+      margin: 0;
+      color: var(--soft);
+      font-size: 13px;
+    }
+
+    .formula-panel {
+      padding: 18px 20px;
+    }
+
+    .formula {
+      display: block;
+      margin: 8px 0 14px;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 6px;
+      color: #dffbff;
+      background: rgba(6, 7, 20, 0.55);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .factor-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .factor {
+      min-height: 104px;
+      padding: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      background: rgba(6, 7, 20, 0.45);
+    }
+
+    .factor strong {
+      display: block;
+      margin: 7px 0 5px;
+      font-size: 20px;
+    }
+
+    .factor span {
+      color: var(--dim);
+      font-size: 12px;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(390px, 0.72fr);
+    }
+
+    .col {
+      min-width: 0;
+      padding: 20px;
+    }
+
+    .col.left {
+      border-right: 1px solid var(--line);
+    }
+
+    section {
+      margin: 0 0 20px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(17, 23, 45, 0.97), rgba(12, 16, 34, 0.94));
+      overflow: hidden;
+    }
+
+    section:last-child {
+      margin-bottom: 0;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(39, 232, 255, 0.045);
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--cyan);
+      font-size: 13px;
+      font-family: var(--mono);
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .head span {
+      color: var(--soft);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .content {
+      padding: 15px;
+    }
+
+    .pulse-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pulse {
+      min-height: 172px;
+      padding: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      background: rgba(6, 7, 20, 0.55);
+    }
+
+    .kpi-label {
+      color: var(--soft);
+      font-size: 11px;
+    }
+
+    .pulse strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 25px;
+      line-height: 1.05;
+    }
+
+    .pulse p {
+      min-height: 38px;
+      margin: 7px 0 10px;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .volbars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: end;
+      gap: 4px;
+      height: 42px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .volbars i {
+      display: block;
+      min-height: 5px;
+      border-radius: 3px 3px 0 0;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(39, 232, 255, 0.36);
+    }
+
+    .volbars i.neg {
+      background: var(--red);
+      box-shadow: 0 0 10px rgba(255, 91, 116, 0.32);
+    }
+
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      color: var(--dim);
+      font-size: 10px;
+    }
+
+    .legend {
+      margin-top: 12px;
+      padding: 10px;
+      border: 1px dashed rgba(39, 232, 255, 0.28);
+      border-radius: 6px;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .up {
+      color: var(--green);
+    }
+
+    .down {
+      color: var(--red);
+    }
+
+    .hot {
+      color: var(--amber);
+    }
+
+    .linkage {
+      display: grid;
+      grid-template-columns: 140px 1fr 1fr 1fr;
+      gap: 0;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    .linkage > div {
+      padding: 12px;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .linkage > div:nth-child(4n) {
+      border-right: 0;
+    }
+
+    .linkage .hdr {
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(39, 232, 255, 0.055);
+    }
+
+    .linkage b {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+
+    .linkage p {
+      margin: 0;
+      color: var(--soft);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--soft);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    td {
+      color: #dbe7f7;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .flow-buy,
+    .flow-sell {
+      display: block;
+      min-width: 170px;
+      color: var(--soft);
+    }
+
+    .flow-buy b {
+      color: var(--green);
+    }
+
+    .flow-sell b {
+      color: var(--red);
+    }
+
+    .spread-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 14px;
+    }
+
+    .note-box {
+      padding: 12px;
+      border: 1px solid rgba(255, 192, 77, 0.32);
+      border-radius: 6px;
+      background: rgba(255, 192, 77, 0.07);
+      color: #ffe5ac;
+      font-size: 13px;
+    }
+
+    .note-box b {
+      color: var(--amber);
+    }
+
+    .signal-list,
+    .news-list,
+    .playbook,
+    .push-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .signal-list li {
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .signal-list li:last-child,
+    .news-list li:last-child,
+    .playbook li:last-child,
+    .push-list li:last-child {
+      border-bottom: 0;
+    }
+
+    .signal-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 5px;
+    }
+
+    .signal-title b {
+      font-size: 13px;
+    }
+
+    .signal-title span {
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .signal-list p {
+      margin: 0;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .news-list li {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 11px;
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .rank {
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(255, 59, 212, 0.48);
+      border-radius: 4px;
+      color: var(--pink);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 26px;
+      text-align: center;
+    }
+
+    .news-list h3 {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .news-list p {
+      margin: 5px 0 0;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .news-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 3px 7px;
+      border: 1px solid rgba(39, 232, 255, 0.32);
+      border-radius: 999px;
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .pill.pink {
+      border-color: rgba(255, 59, 212, 0.38);
+      color: var(--pink);
+    }
+
+    .pill.amber {
+      border-color: rgba(255, 192, 77, 0.42);
+      color: var(--amber);
+    }
+
+    .playbook li {
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .playbook h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+
+    .playbook p {
+      margin: 0 0 9px;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .watch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .watch {
+      padding: 7px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 5px;
+      color: #eaf5ff;
+      background: rgba(6, 7, 20, 0.45);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .region-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .region-card {
+      min-height: 184px;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      background: rgba(6, 7, 20, 0.5);
+    }
+
+    .region-card h3 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .region-card h3 span {
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .region-card p {
+      margin: 0 0 8px;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .region-card b {
+      color: var(--ink);
+    }
+
+    .phone {
+      width: min(100%, 390px);
+      margin: 0 auto;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      background: #050711;
+    }
+
+    .phone-screen {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(17, 23, 45, 0.95), rgba(6, 7, 20, 0.98));
+    }
+
+    .push-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: var(--soft);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .push-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .push-list b {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .push-list p {
+      margin: 0;
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    .footer {
+      padding: 16px 20px 20px;
+      border-top: 1px solid var(--line);
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    @media (max-width: 1180px) {
+      .hero,
+      .sentiment,
+      .main,
+      .spread-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stamp {
+        text-align: left;
+      }
+
+      .score-card,
+      .col.left {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .factor-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .pulse-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .deck {
+        width: min(100vw - 14px, 560px);
+        margin-top: 7px;
+      }
+
+      .hero,
+      .col,
+      .formula-panel,
+      .score-card {
+        padding: 14px;
+      }
+
+      .factor-grid,
+      .pulse-grid,
+      .region-grid,
+      .watch-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .linkage {
+        display: block;
+      }
+
+      .linkage > div {
+        border-right: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article class="deck">
+    <header class="hero">
+      <div>
+        <div class="tag">Initial preview / Bighead's SOD / Start-of-day intelligence</div>
+        <h1>Bighead's SOD</h1>
+        <p class="thesis">
+          隔夜核心结论：市场从“利率压制”切换到“成长资产修复”，但修复主要集中在 AI 基础设施、半导体与高质量信用，广谱风险偏好还没有全面扩散。亚洲盘重点拆成香港、中国、日本、韩国四条线，观察港股科技、中国成长、日本出口链和韩国存储链是否同向确认。
+        </p>
+        <div class="notice">初始化样本：行情、新闻、期权、资金流、信用利差和公式结果均为示例数据。自动任务启用后，每日页面将显示数据截止时间、来源以及缺失字段；无法验证的数据不会用估算值补齐。</div>
+      </div>
+      <div class="stamp">
+        <strong>2026-06-29 07:30 CST</strong>
+        Email dashboard + mobile push<br>
+        US close → Asia open<br>
+        Equities / Rates / FX / Commodities / Crypto / Memory / Credit
+      </div>
+    </header>
+
+    <section class="sentiment">
+      <div class="score-card">
+        <div class="kpi-label">Market Mood Score</div>
+        <span class="score-num">67</span>
+        <p>0-100 分，50 为中性。当前属于温和 risk-on，但 AI/Semi 拥挤度偏高，不能简单理解为全市场普涨。</p>
+      </div>
+      <div class="formula-panel">
+        <div class="tag">Market sentiment engine / 计算方式</div>
+        <code class="formula">Mood = 25% × equity breadth percentile + 20% × vol compression + 20% × rates impulse + 15% × USD liquidity impulse + 10% × credit spread impulse + 10% × crypto basis impulse</code>
+        <div class="factor-grid">
+          <div class="factor"><span>Equity breadth</span><strong class="up">62</strong><span>美股上涨家数、行业扩散度、风险资产相对强弱。</span></div>
+          <div class="factor"><span>Vol compression</span><strong class="up">71</strong><span>VIX、MOVE、FX vol 的 20 日分位数反向打分。</span></div>
+          <div class="factor"><span>Rates impulse</span><strong class="up">74</strong><span>10Y 美债收益率 1 日和 5 日变化对成长资产的影响。</span></div>
+          <div class="factor"><span>USD liquidity</span><strong>55</strong><span>DXY、CNH、JPY 与全球美元流动性 proxy。</span></div>
+          <div class="factor"><span>Credit impulse</span><strong class="up">60</strong><span>IG/HY 与科技债 OAS 收窄代表风险补偿下降。</span></div>
+          <div class="factor"><span>Crypto basis</span><strong>58</strong><span>BTC/ETH 资金费率和季度合约升水，过高会扣分。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="main">
+      <div class="col left">
+        <section>
+          <div class="head">
+            <h2>Market Pulse</h2>
+            <span>条形图说明：最近 5 个时段的波动强度，条越高代表波动越大，绿色/红色代表方向</span>
+          </div>
+          <div class="content">
+            <div class="pulse-grid">
+              <div class="pulse">
+                <div class="kpi-label">NASDAQ 100 futures</div>
+                <strong class="up">+0.84%</strong>
+                <p>AI 服务器、半导体设备和软件基础设施贡献主要涨幅，非科技板块跟随有限。</p>
+                <div class="volbars"><i style="height:28%"></i><i style="height:44%"></i><i class="neg" style="height:34%"></i><i style="height:62%"></i><i style="height:82%"></i></div>
+                <div class="axis"><span>T-4</span><span>5D vol path</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">US 10Y yield</div>
+                <strong class="down">4.18% / -6bp</strong>
+                <p>长端利率回落是隔夜 risk-on 的第一驱动；若反弹超过 4.25%，成长修复会打折。</p>
+                <div class="volbars"><i class="neg" style="height:76%"></i><i class="neg" style="height:68%"></i><i style="height:42%"></i><i class="neg" style="height:55%"></i><i class="neg" style="height:38%"></i></div>
+                <div class="axis"><span>T-4</span><span>bp move intensity</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">DXY / CNH</div>
+                <strong class="down">DXY -0.21%</strong>
+                <p>美元边际走弱，离岸人民币压力下降；这决定港股和 A 股成长能否高开后站住。</p>
+                <div class="volbars"><i style="height:45%"></i><i style="height:53%"></i><i class="neg" style="height:49%"></i><i class="neg" style="height:39%"></i><i class="neg" style="height:31%"></i></div>
+                <div class="axis"><span>T-4</span><span>USD pressure</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">VIX / MOVE</div>
+                <strong class="up">Vol down</strong>
+                <p>权益和债券波动率同步回落，说明市场暂时不在交易尾部风险，但低波动也会鼓励杠杆。</p>
+                <div class="volbars"><i class="neg" style="height:82%"></i><i class="neg" style="height:71%"></i><i class="neg" style="height:64%"></i><i class="neg" style="height:51%"></i><i class="neg" style="height:40%"></i></div>
+                <div class="axis"><span>T-4</span><span>vol percentile</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">Brent / Copper / Gold</div>
+                <strong class="hot">Oil +0.73%</strong>
+                <p>油价上行提示通胀尾部风险；铜偏平，黄金受实际利率下行支撑。</p>
+                <div class="volbars"><i style="height:35%"></i><i style="height:41%"></i><i class="neg" style="height:32%"></i><i style="height:56%"></i><i style="height:62%"></i></div>
+                <div class="axis"><span>T-4</span><span>commodity shock</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">BTC / ETH basis</div>
+                <strong class="up">BTC +1.9%</strong>
+                <p>季度合约升水扩大但未到过热区，说明风险偏好修复有加密确认，但杠杆不是主导。</p>
+                <div class="volbars"><i style="height:42%"></i><i style="height:47%"></i><i style="height:59%"></i><i class="neg" style="height:51%"></i><i style="height:68%"></i></div>
+                <div class="axis"><span>T-4</span><span>basis + price</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">AI/Semi heat</div>
+                <strong class="hot">82 / 100</strong>
+                <p>半导体相对标普 z-score 已接近 +2σ，继续上涨需要成交量和新闻确认。</p>
+                <div class="volbars"><i style="height:50%"></i><i style="height:57%"></i><i style="height:69%"></i><i style="height:75%"></i><i style="height:88%"></i></div>
+                <div class="axis"><span>T-4</span><span>crowding</span><span>T</span></div>
+              </div>
+              <div class="pulse">
+                <div class="kpi-label">Credit risk</div>
+                <strong class="up">OAS tighter</strong>
+                <p>高质量科技债利差收窄，说明债券市场也在接受 AI capex 故事。</p>
+                <div class="volbars"><i class="neg" style="height:63%"></i><i class="neg" style="height:51%"></i><i style="height:42%"></i><i class="neg" style="height:36%"></i><i class="neg" style="height:29%"></i></div>
+                <div class="axis"><span>T-4</span><span>spread move</span><span>T</span></div>
+              </div>
+            </div>
+            <div class="legend">读法：Market Pulse 不只是涨跌表。每张卡先告诉你资产方向，再解释它为什么影响亚洲盘，最后用 5 个小条显示最近 5 个时段的波动强度，避免把一个安静上涨和剧烈反转误读成同一种行情。</div>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>Cross-Asset Linkage</h2>
+            <span>写清楚“为什么发生、通过什么传导、亚洲盘看什么”</span>
+          </div>
+          <div class="content">
+            <div class="linkage">
+              <div class="hdr">Driver</div>
+              <div class="hdr">Transmission</div>
+              <div class="hdr">Asia impact</div>
+              <div class="hdr">What can break it</div>
+              <div><b>美债利率下行</b><p>10Y -6bp，实际利率同步回落。</p></div>
+              <div><p>成长股折现率下降，半导体和软件的估值压力减轻；黄金也获得支撑。</p></div>
+              <div><p>香港看恒生科技和互联网权重，中国看半导体/算力/券商成交，日本看日经成长与出口链，韩国看存储龙头和 KOSPI 外资流。</p></div>
+              <div><p>若亚洲时段美债收益率回升或纳指期货转负，成长开盘溢价会被压缩。</p></div>
+              <div><b>美元走弱</b><p>DXY -0.21%，CNH 稳定。</p></div>
+              <div><p>全球美元流动性压力下降，资金更愿意回到非美风险资产。</p></div>
+              <div><p>香港 beta 和中国成长受益于 CNH 稳定；日本需要区分“美股科技映射”与“日元反弹压制出口”；韩国更看美元和 HBM 订单预期。</p></div>
+              <div><p>若 CNH 跌破盘前关键位，港股和 A 股成长会先分化。</p></div>
+              <div><b>油价上涨</b><p>Brent +0.73%，但未突破近期区间。</p></div>
+              <div><p>短期支持能源链，长期会抬高通胀预期和利率上行风险。</p></div>
+              <div><p>中国和韩国化工、航空成本端承压；日本商社和能源链偏受益；香港油气权重可能提供指数缓冲。</p></div>
+              <div><p>若油价连续突破，会从“风险偏好伴随项”变成“通胀风险主线”。</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>Asset Matrix With Buyer / Seller Map</h2>
+            <span>谁在买、谁在卖、为什么重要</span>
+          </div>
+          <div class="content table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>市场</th>
+                  <th>方向</th>
+                  <th>主要买方</th>
+                  <th>主要卖方</th>
+                  <th>关键解释</th>
+                  <th>亚洲盘映射</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>US mega-cap tech</td>
+                  <td class="up">上涨</td>
+                  <td><span class="flow-buy"><b>买方：</b>系统性 CTA、成长 ETF、long-only 再平衡</span></td>
+                  <td><span class="flow-sell"><b>卖方：</b>高位获利盘、短 gamma 做市商对冲</span></td>
+                  <td>利率回落叠加 AI capex 新闻，资金集中在龙头而非全市场扩散。</td>
+                  <td>看 3033.HK、700.HK、9988.HK、QQQ 夜盘。</td>
+                </tr>
+                <tr>
+                  <td>US Treasuries</td>
+                  <td class="up">价格上行</td>
+                  <td><span class="flow-buy"><b>买方：</b>海外储备、保险资金、宏观基金回补久期</span></td>
+                  <td><span class="flow-sell"><b>卖方：</b>短久期现金管理账户、部分 real money 减仓</span></td>
+                  <td>市场重新定价温和降息，收益率下行推动成长股估值修复。</td>
+                  <td>看 TLT、日债期货、亚洲成长股估值弹性。</td>
+                </tr>
+                <tr>
+                  <td>USD / CNH</td>
+                  <td class="down">美元偏弱</td>
+                  <td><span class="flow-buy"><b>买方：</b>亚洲本币回补、出口商结汇</span></td>
+                  <td><span class="flow-sell"><b>卖方：</b>美元多头止盈、宏观账户减美元</span></td>
+                  <td>CNH 稳定会放大港股和 A 股情绪修复。</td>
+                  <td>看 USD/CNH 7.26、恒生科技开盘后 30 分钟。</td>
+                </tr>
+                <tr>
+                  <td>Semis / memory</td>
+                  <td class="hot">强势拥挤</td>
+                  <td><span class="flow-buy"><b>买方：</b>主题基金、半导体 ETF、事件驱动账户</span></td>
+                  <td><span class="flow-sell"><b>卖方：</b>估值纪律资金、财报前减风险账户</span></td>
+                  <td>HBM 和 AI server 订单是主线，但相对收益 z-score 已高。</td>
+                  <td>看 005930.KS、000660.KS、MU、TSM、SMH。</td>
+                </tr>
+                <tr>
+                  <td>Crypto</td>
+                  <td class="up">温和 risk-on</td>
+                  <td><span class="flow-buy"><b>买方：</b>现货 ETF 申购、永续多头</span></td>
+                  <td><span class="flow-sell"><b>卖方：</b>矿工套保、短线 basis trader</span></td>
+                  <td>升水扩大但未过热，可作为流动性风险偏好的确认项。</td>
+                  <td>看 BTC funding、COIN、MSTR、港股 crypto beta。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>Memory / AI Credit Spread Watch</h2>
+            <span>示例数字：美元债 OAS / 5Y CDS proxy，bp</span>
+          </div>
+          <div class="content">
+            <div class="spread-grid">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>公司</th>
+                      <th>代表曲线</th>
+                      <th>当前利差</th>
+                      <th>1D</th>
+                      <th>5D</th>
+                      <th>解读</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Oracle</td><td>ORCL 2034 OAS</td><td class="hot">112bp</td><td class="down">+5bp</td><td class="down">+13bp</td><td>AI 数据中心 capex 带来融资担忧，债市比股市更谨慎。</td></tr>
+                    <tr><td>Microsoft</td><td>MSFT 2034 OAS</td><td class="up">47bp</td><td class="up">-2bp</td><td class="up">-6bp</td><td>云和 AI 投资被视为高质量扩张，信用利差继续压缩。</td></tr>
+                    <tr><td>Alphabet</td><td>GOOGL 2034 OAS</td><td class="up">52bp</td><td class="up">-1bp</td><td class="up">-4bp</td><td>现金流强，市场对 AI capex 容忍度高。</td></tr>
+                    <tr><td>Amazon</td><td>AMZN 2034 OAS</td><td>65bp</td><td>0bp</td><td class="up">-3bp</td><td>AWS 资本开支上行，但零售现金流提供缓冲。</td></tr>
+                    <tr><td>Meta</td><td>META 2032 OAS</td><td>58bp</td><td class="down">+1bp</td><td class="up">-2bp</td><td>AI 投入仍被认可，但若广告增速放缓会先反映在利差。</td></tr>
+                    <tr><td>Micron</td><td>MU 2033 OAS</td><td class="hot">132bp</td><td class="up">-7bp</td><td class="up">-18bp</td><td>存储周期修复改善信用预期，仍带周期 beta。</td></tr>
+                    <tr><td>SK hynix</td><td>HYUELE 2031 OAS</td><td class="hot">118bp</td><td class="up">-4bp</td><td class="up">-11bp</td><td>HBM 订单支撑信用情绪，关注扩产资本开支。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="note-box">
+                <b>读法：</b>如果 AI 股票上涨但 Oracle、Micron、SK hynix 等信用利差扩大，说明股市在买增长故事，债市在担心融资和杠杆；如果股票上涨同时利差收窄，行情质量更高。正式版可接 TRACE、FINRA、Bloomberg、ICE BofA 或券商债券报价。
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col">
+        <section>
+          <div class="head">
+            <h2>Extreme Signals + Formula</h2>
+            <span>每个信号都写公式</span>
+          </div>
+          <div class="content">
+            <ul class="signal-list">
+              <li>
+                <div class="signal-title"><b>SOX / SPX 相对强弱</b><span>+2.0σ</span></div>
+                <p>公式：z = (5D return(SOX) - 5D return(SPX) - 1Y均值) / 1Y标准差。含义：半导体相对大盘进入偏拥挤区。</p>
+              </li>
+              <li>
+                <div class="signal-title"><b>Rates impulse</b><span>-1.4σ</span></div>
+                <p>公式：z = (1D change US10Y yield - 252D均值) / 252D标准差。负值代表利率下行冲击，对成长股偏利好。</p>
+              </li>
+              <li>
+                <div class="signal-title"><b>USD pressure</b><span>-0.6σ</span></div>
+                <p>公式：0.5 × z(DXY 5D return) + 0.3 × z(USD/CNH 5D return) + 0.2 × z(USD/JPY 5D return)。</p>
+              </li>
+              <li>
+                <div class="signal-title"><b>BTC basis</b><span>+1.3σ</span></div>
+                <p>公式：z = (annualized quarterly futures basis - 180D均值) / 180D标准差。过高表示杠杆拥挤，当前为温和偏热。</p>
+              </li>
+              <li>
+                <div class="signal-title"><b>AI credit spread basket</b><span>-0.8σ</span></div>
+                <p>公式：z = (等权 OAS 5D change - 1Y均值) / 1Y标准差；篮子包含 MSFT、GOOGL、AMZN、META、ORCL、MU、SK hynix。</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>Top 10 Heat News</h2>
+            <span>不是标题堆砌，而是写清楚影响</span>
+          </div>
+          <div class="content">
+            <ol class="news-list">
+              <li><span class="rank">01</span><div><h3>AI 服务器供应链订单能见度延长，市场继续上调 HBM 和高带宽互联需求。</h3><p>影响：存储、先进封装、交换芯片和电源管理受益；风险是订单预期已高，任何交付延迟都会放大波动。</p><div class="news-meta"><span class="pill">semis+</span><span class="pill amber">memory cycle</span></div></div></li>
+              <li><span class="rank">02</span><div><h3>美债长端收益率回落，重新打开成长股估值修复窗口。</h3><p>影响：纳指和半导体 beta 获得支撑；亚洲盘关注日经成长股、韩股存储链和恒生科技是否同步。</p><div class="news-meta"><span class="pill">rates-</span><span class="pill">growth+</span></div></div></li>
+              <li><span class="rank">03</span><div><h3>美元指数走弱，离岸人民币压力缓和。</h3><p>影响：港股和 A 股情绪改善的概率提升；如果 CNH 盘中转弱，风险资产高开后容易回落。</p><div class="news-meta"><span class="pill">USD-</span><span class="pill">CNH watch</span></div></div></li>
+              <li><span class="rank">04</span><div><h3>Oracle 信用利差示例走阔，与 AI 基建股价表现形成分歧。</h3><p>影响：说明市场开始区分“AI 收入确定性”和“AI capex 融资压力”；后续重点看债券市场是否继续担忧杠杆。</p><div class="news-meta"><span class="pill pink">credit risk</span><span class="pill amber">capex</span></div></div></li>
+              <li><span class="rank">05</span><div><h3>半导体远月看涨期权成交放大，方向性买盘集中在龙头。</h3><p>影响：短期增强上涨动能，但若隐含波动率抬升过快，财报或发布会前容易出现获利了结。</p><div class="news-meta"><span class="pill pink">options</span><span class="pill">unusual flow</span></div></div></li>
+              <li><span class="rank">06</span><div><h3>HBM3E 与 DDR5 合约价样本继续上行，存储周期修复被债股同时确认。</h3><p>影响：Micron、SK hynix、三星及设备材料链受益；但传统消费电子 DRAM 仍没有同等强度。</p><div class="news-meta"><span class="pill amber">HBM</span><span class="pill">DRAM+</span></div></div></li>
+              <li><span class="rank">07</span><div><h3>油价小幅上涨但尚未突破区间，通胀风险暂时是背景变量。</h3><p>影响：能源链有支撑，航空、化工和消费成本端需要警惕；若油价连续突破，利率下行交易会受挑战。</p><div class="news-meta"><span class="pill amber">oil+</span><span class="pill pink">inflation tail</span></div></div></li>
+              <li><span class="rank">08</span><div><h3>加密资产升水扩大，确认流动性风险偏好修复。</h3><p>影响：BTC、ETH 以及 crypto beta 股票偏强；但资金费率若继续上行，容易变成拥挤交易。</p><div class="news-meta"><span class="pill">crypto</span><span class="pill amber">basis</span></div></div></li>
+              <li><span class="rank">09</span><div><h3>高质量科技债利差收窄，债券市场仍愿意支持现金流强的 AI 投资者。</h3><p>影响：Microsoft、Alphabet、Amazon 这类资产负债表强的公司更容易获得估值溢价。</p><div class="news-meta"><span class="pill">IG credit</span><span class="pill">quality</span></div></div></li>
+              <li><span class="rank">10</span><div><h3>亚洲盘关键变量变成“美债是否稳定 + CNH 是否稳定 + 半导体是否放量”。</h3><p>影响：三个条件同时满足，成长股高开更可能延续；任一变量反转，则优先防止高位题材兑现。</p><div class="news-meta"><span class="pill">Asia open</span><span class="pill pink">risk control</span></div></div></li>
+            </ol>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>HK / China / Japan / Korea Focus</h2>
+            <span>亚洲盘四个重点市场</span>
+          </div>
+          <div class="content">
+            <div class="region-grid">
+              <div class="region-card">
+                <h3>香港 <span>HSTECH / HSI</span></h3>
+                <p><b>重点看：</b>恒生科技、互联网权重、券商与高 beta 成长。标的示例：3033.HK、700.HK、9988.HK、3690.HK。</p>
+                <p><b>确认信号：</b>开盘 30 分钟成交放大，南向资金净买入，USD/CNH 稳定，HSTECH 强于 HSI。</p>
+                <p><b>失效信号：</b>高开低走且成交不足，互联网权重转弱，CNH 重新走弱。</p>
+              </div>
+              <div class="region-card">
+                <h3>中国 <span>A-shares / CNH</span></h3>
+                <p><b>重点看：</b>半导体、算力、机器人、电力设备和券商。指数示例：CSI 300、科创 50、创业板指。</p>
+                <p><b>确认信号：</b>北向/ETF 资金回流，成交额改善，半导体 ETF 强于大盘，人民币中间价释放稳定信号。</p>
+                <p><b>失效信号：</b>量能不足、题材冲高回落、红利防守重新跑赢成长。</p>
+              </div>
+              <div class="region-card">
+                <h3>日本 <span>Nikkei / TOPIX</span></h3>
+                <p><b>重点看：</b>日经成长、半导体设备、出口链和银行。标的示例：8035.T、6857.T、7203.T、8306.T。</p>
+                <p><b>确认信号：</b>Nikkei 强于 TOPIX，半导体设备领涨，USD/JPY 不快速下破，外资期货买盘延续。</p>
+                <p><b>失效信号：</b>日元快速升值压制出口股，银行/防守强于成长，日经高开后回补缺口。</p>
+              </div>
+              <div class="region-card">
+                <h3>韩国 <span>KOSPI / Memory</span></h3>
+                <p><b>重点看：</b>存储、HBM、先进封装和电池链。标的示例：000660.KS、005930.KS、006400.KS。</p>
+                <p><b>确认信号：</b>SK hynix 强于 Samsung，KOSPI 外资净买入，KRW 稳定，Micron/SMH 隔夜强势有映射。</p>
+                <p><b>失效信号：</b>存储双雄分化、KRW 走弱、HBM 新闻兑现后股价不跟。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>Asia Open Playbook</h2>
+            <span>具体到标的和观察位</span>
+          </div>
+          <div class="content">
+            <ul class="playbook">
+              <li>
+                <h3>主剧本：成长和半导体高开后放量确认</h3>
+                <p>触发条件：NQ futures 保持正收益、US10Y 不反弹、USD/CNH 稳在 7.26 附近。香港看 HSTECH 与互联网权重，中国看科创 50 和半导体 ETF，日本看 Nikkei 半导体设备，韩国看 SK hynix 与 Samsung。</p>
+                <div class="watch-grid"><span class="watch">HSTECH</span><span class="watch">科创 50</span><span class="watch">8035.T</span><span class="watch">000660.KS</span></div>
+              </li>
+              <li>
+                <h3>分化剧本：AI 链条强，指数广度不足</h3>
+                <p>触发条件：纳指期货强但美元不弱、港股和 A 股成交不足。香港只看互联网龙头，中国只看算力/半导体核心，日本只看设备龙头，韩国只看 HBM 供应链。</p>
+                <div class="watch-grid"><span class="watch">700.HK</span><span class="watch">CN semis ETF</span><span class="watch">6857.T</span><span class="watch">005930.KS</span></div>
+              </li>
+              <li>
+                <h3>反向剧本：CNH 转弱或美债收益率回升</h3>
+                <p>触发条件：USD/CNH 上破盘前区间，US10Y 回到 4.25% 上方。香港与中国成长高开兑现，日本出口链受日元扰动，韩国存储链从 beta 转向个股分化。</p>
+                <div class="watch-grid"><span class="watch">USD/CNH</span><span class="watch">US10Y</span><span class="watch">USD/JPY</span><span class="watch">KRW</span></div>
+              </li>
+              <li>
+                <h3>风险控制：期权拥挤和信用分歧</h3>
+                <p>如果半导体 call flow 继续放大但 Oracle/Micron 信用利差走阔，说明行情可能从基本面交易转为短线拥挤交易。</p>
+                <div class="watch-grid"><span class="watch">ORCL OAS</span><span class="watch">MU OAS</span><span class="watch">SOX/SPX z</span><span class="watch">VIX</span></div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <div class="head">
+            <h2>Mobile Push Preview</h2>
+            <span>手机只推 5 条最可操作信号</span>
+          </div>
+          <div class="content">
+            <div class="phone">
+              <div class="phone-screen">
+                <div class="push-head"><span>07:30</span><span>Bighead's SOD</span></div>
+                <ul class="push-list">
+                  <li><b>Risk mood 67：温和 risk-on</b><p>利率下行 + 波动率回落支撑成长，但半导体相对强弱已到 +2.0σ。</p></li>
+                  <li><b>亚洲盘先看四个市场</b><p>香港看 HSTECH，中国看科创 50/半导体 ETF，日本看 Nikkei 设备链，韩国看 000660.KS 和 005930.KS。</p></li>
+                  <li><b>信用分歧：Oracle vs Microsoft</b><p>ORCL 利差样本走阔，MSFT/GOOGL 收窄，AI capex 信用分层加剧。</p></li>
+                  <li><b>期权大单偏多但需防拥挤</b><p>半导体远月 call 放量，若开盘放量不足，容易冲高回落。</p></li>
+                  <li><b>今日风控线</b><p>US10Y 4.25%、USD/CNH 7.26、SOX/SPX +2σ 区间。</p></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      BIGHEAD'S SOD · Asia/Shanghai · Public data edition · Not investment advice
+    </footer>
+  </article>
+</body>
+</html>
