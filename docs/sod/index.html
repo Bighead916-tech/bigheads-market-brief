@@ -166,6 +166,7 @@
     }
 
     .formula-panel {
+      min-width: 0;
       padding: 18px 20px;
     }
 
@@ -178,6 +179,7 @@
       color: #dffbff;
       background: rgba(6, 7, 20, 0.55);
       font-size: 12px;
+      max-width: 100%;
       overflow-x: auto;
       white-space: nowrap;
     }
@@ -710,8 +712,15 @@
 
     @media (max-width: 760px) {
       .deck {
-        width: min(100vw - 14px, 560px);
+        width: calc(100vw - 14px);
         margin-top: 7px;
+      }
+
+      .sentiment,
+      .sentiment > *,
+      .main,
+      .col {
+        min-width: 0;
       }
 
       .hero,
